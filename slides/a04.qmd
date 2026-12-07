@@ -580,6 +580,25 @@ Sem atribuir os regimes a priori:
 [Uyeda & Harmon (2014)](https://doi.org/10.1093/sysbio/syu057); [Khabbazian et al. (2016)](https://doi.org/10.1111/2041-210x.12534); [Bastide et al. (2018)](https://doi.org/10.1093/sysbio/syy005).
 :::
 
+## OU dependente de estado {.grande}
+
+- No OUM, a história dos regimes entra **pronta** (um mapa do caráter
+  discreto) e é tratada como conhecida
+- No OU dependente de estado, θ, α e σ² mudam com o estado de um caráter
+  discreto, e a **história do caráter é estimada junto** (MCMC com aumento
+  de dados, no RevBayes)
+- O atributo contínuo passa a informar onde o caráter discreto mudou
+
+::: {.fragment}
+Hipsodontia × dieta em 82 artiodáctilos (ramoneadores, mistos e
+pastadores): o estado da raiz e alguns parâmetros do OU mudam entre a
+estimativa sequencial e a conjunta.
+:::
+
+::: {.ref}
+[Lau, Kopperud, Clarke, Metzler & Höhna (2026)](https://doi.org/10.1111/2041-210x.70371), *Methods in Ecology and Evolution* 17: 2629–2644; [tutorial do RevBayes](https://revbayes.github.io/tutorials/cont_traits/state_dependent_ou).
+:::
+
 # 9. Cautelas com o OU {.secao}
 
 [Como evolui?]{.familia .modelos}
@@ -672,6 +691,7 @@ mapa_plot(aula = 4)
 
 - [Revell & Harmon (2022)](https://press.princeton.edu/books/paperback/9780691219035/phylogenetic-comparative-methods-in-r), *Phylogenetic Comparative Methods in R*: seções 4.7–4.8, 5.1–5.2 e 5.4
 - [Butler & King (2004)](https://doi.org/10.1086/426002): o OU com vários regimes
+- [Lau et al. (2026)](https://doi.org/10.1111/2041-210x.70371): o OU dependente de estado
 - [Ho & Ané (2014)](https://doi.org/10.1111/2041-210x.12285) e [Cooper et al. (2016)](https://doi.org/10.1111/bij.12701): as cautelas
 
 ::: {.definicao}
