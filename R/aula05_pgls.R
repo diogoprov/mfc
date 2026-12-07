@@ -269,6 +269,153 @@ fig_pwr <- function(p = pwr_anolis()) {
   arv + dsp + plot_layout(widths = c(1, 1.25))
 }
 
+#' Erro tipo I do PGLS com taxas heterogêneas (desenho de Mazel et al. 2016,
+#' em escala menor): árvore de Yule com 128 espécies e altura 1; o clado 2
+#' (o de tamanho mais próximo de n/2) evolui com σ² = r, o clado 1 com σ² = 1.
+#' X e Y simulados independentes (β = 0) sob esse mesmo BM heterogêneo.
+#' Métodos: OLS; PGLS com λ global (ML); PGLS com a C verdadeira; PGLS
+#' corrigido (uma mudança de taxa estimada nos resíduos do OLS, por ML e
+#' AICc, como o trait MEDUSA do artigo; o artigo usa o auteur, Bayesiano)
+#' e a combinação (o maior P entre λ global e corrigido; ter Braak et al. 2012).
+mazel_sim <- function(r = c(1, 3/4, 1/2, 1/4, 1/10, 1/100, 1/1000), nsim = 500,
+                      n = 128, min_clado = 8, seed = 46) {
+  set.seed(seed)
+  tr <- phytools::pbtree(n = n, scale = 1)
+  desc <- function(no) {          # arestas abaixo de um nó, incluindo a que chega nele
+    e <- which(tr$edge[, 2] == no); fila <- no
+    while (length(fila)) { f <- fila[1]; fila <- fila[-1]; k <- which(tr$edge[, 1] == f); e <- c(e, k); fila <- c(fila, tr$edge[k, 2]) }
+    e
+  }
+  # parte da C devida às arestas de cada clado: C = Σ comprimento × (pontas abaixo)(pontas abaixo)'
+  pontas <- function(no) { if (no <= n) return(no); match(ape::extract.clade(tr, no)$tip.label, tr$tip.label) }
+  S_clado <- function(no) {
+    S <- matrix(0, n, n)
+    for (e in desc(no)) { p <- pontas(tr$edge[e, 2]); S[p, p] <- S[p, p] + tr$edge.length[e] }
+    S
+  }
+  C1 <- ape::vcv(tr)
+  # clado 2: o clado com tamanho mais próximo de metade da árvore (no artigo,
+  # a mudança fica perto da raiz e separa dois clados grandes)
+  todos <- (n + 2):(n + tr$Nnode)
+  clado2 <- todos[which.min(abs(sapply(todos, \(k) length(pontas(k))) - n / 2))]; S2 <- S_clado(clado2)
+  # candidatos à mudança de taxa (nós com pelo menos min_clado pontas)
+  nos <- (n + 2):(n + tr$Nnode)
+  nos <- nos[sapply(nos, \(k) length(pontas(k)) >= min_clado)]
+  S_cand <- lapply(nos, S_clado)
+
+  X1 <- matrix(1, n, 1)
+  gls_p <- function(C, x, y, gl_extra = 0) {
+    R <- chol(C); Xm <- backsolve(R, cbind(1, x), transpose = TRUE); ym <- backsolve(R, y, transpose = TRUE)
+    f <- lm.fit(Xm, ym); s2 <- sum(f$residuals^2) / (n - 2 - gl_extra)
+    se <- sqrt(s2 * chol2inv(qr.R(f$qr))[2, 2]); 2 * pt(-abs(f$coefficients[2] / se), n - 2 - gl_extra)
+  }
+  logL_C <- function(C, e) {              # log L perfilado (média e σ² por GLS/ML)
+    R <- chol(C); em <- backsolve(R, e, transpose = TRUE); um <- backsolve(R, X1, transpose = TRUE)
+    res <- em - um * sum(um * em) / sum(um^2)
+    -n / 2 * log(sum(res^2) / n) - sum(log(diag(R)))
+  }
+  aicc <- function(ll, k) -2 * ll + 2 * k + 2 * k * (k + 1) / (n - k - 1)
+  lambda_C <- function(l) { C <- C1 * l; diag(C) <- diag(C1); C }
+
+  purrr::map_dfr(r, \(ri) {
+    Cv <- C1 + (ri - 1) * S2; Rv <- chol(Cv)
+    p <- t(replicate(nsim, {
+      x <- drop(crossprod(Rv, rnorm(n))); y <- drop(crossprod(Rv, rnorm(n)))
+      p_ols <- summary(lm(y ~ x))$coefficients[2, 4]
+      e <- resid(lm(y ~ x))
+      # λ global por ML nos resíduos do modelo (perfil de y ~ x)
+      ll_lam <- function(l) { C <- lambda_C(l); R <- chol(C); Xm <- backsolve(R, cbind(1, x), transpose = TRUE)
+        ym <- backsolve(R, y, transpose = TRUE); -n / 2 * log(sum(lm.fit(Xm, ym)$residuals^2) / n) - sum(log(diag(R))) }
+      lam <- optimize(ll_lam, c(0, 1), maximum = TRUE)$maximum
+      p_lam <- unname(gls_p(lambda_C(lam), x, y, 1))
+      p_vcv <- unname(gls_p(Cv, x, y))
+      # uma mudança de taxa nos resíduos do OLS, escolhida por AICc
+      ll0 <- logL_C(C1, e)
+      fits <- sapply(S_cand, \(S) optimize(\(lr) logL_C(C1 + (exp(lr) - 1) * S, e), c(-9, 9), maximum = TRUE)[c("maximum", "objective")] |> unlist())
+      best <- which.max(fits[2, ])
+      Cc <- if (aicc(fits[2, best], 4) < aicc(ll0, 2)) C1 + (exp(fits[1, best]) - 1) * S_cand[[best]] else C1
+      p_cor <- unname(gls_p(Cc, x, y))
+      c(OLS = p_ols, lambda = p_lam, vcv = p_vcv, corrigido = p_cor, combinacao = max(p_lam, p_cor))
+    }))
+    tibble::tibble(r = ri, metodo = colnames(p), erro_I = colMeans(p < .05))
+  }) |> dplyr::mutate(log_razao = log(1 / r)) |>
+    (\(d) list(res = d, arvore = tr, clado2 = clado2, desc2 = desc(clado2), nsim = nsim, n = n))()
+}
+
+fig_mazel <- function(m, metodos = c("OLS", "lambda", "vcv")) {
+  rot <- c(OLS = "OLS", lambda = "PGLS com λ global", vcv = "PGLS com a C verdadeira",
+           corrigido = "PGLS corrigido", combinacao = "combinação (maior P)")
+  cor <- c(OLS = cores[["ferrugem"]], lambda = cores[["accent"]], vcv = cores[["texto"]],
+           corrigido = cores_linhagem[3], combinacao = cores_linhagem[4])
+  d <- dplyr::filter(m$res, metodo %in% metodos) |> dplyr::mutate(metodo = factor(metodo, levels = metodos))
+  g <- ggplot(d, aes(log_razao, erro_I, colour = metodo, shape = metodo)) +
+    geom_hline(yintercept = .05, colour = cores[["neutro"]], linewidth = .9) +
+    geom_line(linewidth = 1.1) + geom_point(size = 3.2) +
+    scale_colour_manual(values = cor[metodos], labels = rot[metodos], name = NULL) +
+    scale_shape_manual(values = c(16, 17, 15, 18, 8)[seq_along(metodos)], labels = rot[metodos], name = NULL) +
+    scale_y_continuous(limits = c(0, NA), labels = \(x) paste0(round(100 * x), "%")) +
+    labs(x = expression("razão de taxas entre os clados, " * log(sigma[1]^2 / sigma[2]^2)), y = "erro tipo I") +
+    tema_aula(15) + theme(legend.position = "right")
+  # árvores: taxa homogênea e σ²₂ = 0,01 (ramos do clado 2 encolhidos)
+  tr <- m$arvore; cor_r <- rep(cores[["neutro"]], nrow(tr$edge)); cor_r[m$desc2] <- cores[["ferrugem"]]
+  tr2 <- tr; tr2$edge.length[m$desc2] <- tr2$edge.length[m$desc2] / 100
+  a1 <- plot_arvore(tr, cor_ramo = cor_r, larg = .35, rotulos = FALSE) + labs(title = expression(sigma[1]^2 == sigma[2]^2)) +
+    theme(plot.title = element_text(size = 14, hjust = .5, colour = cores[["texto"]]))
+  a2 <- plot_arvore(tr2, cor_ramo = cor_r, larg = .35, rotulos = FALSE) + labs(title = expression(sigma[2]^2 == sigma[1]^2 / 100)) +
+    theme(plot.title = element_text(size = 14, hjust = .5, colour = cores[["texto"]]))
+  g + (a1 / a2) + plot_layout(widths = c(2.4, 1))
+}
+
+#' Evolução não replicada: X e Y independentes (BM) numa árvore de 64
+#' espécies, mais um salto grande nos dois atributos num único ramo.
+#' Compara a inclinação dos contrastes (= PGLS sob BM) por mínimos quadrados
+#' e por um M-estimador redescendente (bisquare de Tukey; IRLS, pela origem).
+robusta_sim <- function(n = 64, salto = 6, seed = 47) {
+  set.seed(seed)
+  tr <- phytools::pbtree(n = n, scale = 1)
+  # ramo do salto: o mais longo entre os que levam a clados de 5 a 12 espécies
+  nos <- (n + 2):(n + tr$Nnode); tam <- sapply(nos, \(k) length(ape::extract.clade(tr, k)$tip.label))
+  comp <- tr$edge.length[match(nos, tr$edge[, 2])]
+  ok <- tam >= 5 & tam <= 12; no <- nos[ok][which.max(comp[ok])]; pts <- ape::extract.clade(tr, no)$tip.label
+  x <- phytools::fastBM(tr); y <- phytools::fastBM(tr)
+  x[pts] <- x[pts] + salto; y[pts] <- y[pts] + salto
+  cx <- ape::pic(x, tr); cy <- ape::pic(y, tr)
+  ols <- lm(cy ~ cx - 1)
+  # M-estimador redescendente (bisquare de Tukey) por IRLS, partindo da
+  # mediana das razões cy/cx (robusta): pesa zero os contrastes muito fora
+  bisquare <- function(k = 4.685, it = 100) {
+    b <- median(cy / cx)
+    for (i in seq_len(it)) { r <- cy - b * cx; u <- r / (k * mad(r)); w <- ifelse(abs(u) < 1, (1 - u^2)^2, 0)
+      b <- sum(w * cx * cy) / sum(w * cx^2) }
+    list(b = unname(b), w = w)
+  }
+  h <- bisquare()
+  list(arvore = tr, no = no, pontas = pts, cx = cx, cy = cy, b_ols = unname(coef(ols)),
+       p_ols = summary(ols)$coefficients[1, 4], b_rob = h$b, w = h$w)
+}
+fig_robusta <- function(r = robusta_sim()) {
+  tr <- r$arvore
+  e_salto <- which(tr$edge[, 2] == r$no)
+  cor_r <- rep(cores[["neutro"]], nrow(tr$edge)); cor_r[e_salto] <- cores[["ferrugem"]]
+  larg <- rep(.4, nrow(tr$edge)); larg[e_salto] <- 2.2
+  arv <- plot_arvore(tr, cor_ramo = cor_r, larg = larg, rotulos = FALSE) +
+    labs(title = "salto num ramo") +
+    theme(plot.title = element_text(size = 15, hjust = .5, colour = cores[["texto"]]))
+  d <- tibble::tibble(cx = r$cx, cy = r$cy, fora = r$w == 0)
+  retas <- tibble::tibble(b = c(r$b_ols, r$b_rob), m = factor(c("mínimos quadrados (= PGLS)", "robusta (bisquare)"),
+                                                            levels = c("mínimos quadrados (= PGLS)", "robusta (bisquare)")))
+  disp <- ggplot(d, aes(cx, cy)) +
+    geom_hline(yintercept = 0, colour = cores[["neutro"]]) + geom_vline(xintercept = 0, colour = cores[["neutro"]]) +
+    geom_abline(data = retas, aes(intercept = 0, slope = b, colour = m, linetype = m), linewidth = 1.3) +
+    geom_point(aes(fill = fora), shape = 21, size = 3.4, colour = "white", stroke = .5) +
+    scale_fill_manual(values = c(`FALSE` = cores[["accent"]], `TRUE` = cores[["ferrugem"]]),
+                      labels = c("peso > 0", "peso zero"), name = NULL) +
+    scale_colour_manual(values = c(cores[["ferrugem"]], cores[["texto"]]), name = NULL) +
+    scale_linetype_manual(values = c("solid", "22"), name = NULL) +
+    labs(x = "contrastes de X", y = "contrastes de Y") + tema_aula(15) + theme(legend.position = "right")
+  arv + disp + plot_layout(widths = c(1, 2.1))
+}
+
 #' Incerteza filogenética: a inclinação do PGLS em 100 árvores com
 #' comprimentos de ramo perturbados (ilustração)
 incerteza <- function(n = 100, sd_log = .4, seed = 44) {

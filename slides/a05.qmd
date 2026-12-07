@@ -49,6 +49,10 @@ cl  <- summary(gl$lg)$coefficients; cp <- summary(gl$po)$coefficients
 ev  <- evol_vcv_sunfish()
 inc <- incerteza()
 pw  <- pwr_anolis()
+mz  <- mazel_sim()
+rb  <- robusta_sim()
+pct <- function(x) paste0(round(100 * x), "%")
+erro <- function(m, razao) mz$res$erro_I[mz$res$metodo == m & abs(mz$res$r - razao) < 1e-12]
 ```
 
 ## Hoje {.muito-grande}
@@ -520,6 +524,95 @@ ecomorfos: o mesmo ecomorfo tem inclinações diferentes em clados diferentes.
 
 ::: {.ref}
 Implementação própria (BM, núcleo gaussiano), sem pacote.
+:::
+
+## Mudanças na alometria sem regimes a priori
+
+:::: {.columns}
+::: {.column width="44%"}
+![](../assets/terceiros/tonini-2020-fig2.jpg){fig-alt="Filogenia circular de cerca de 2.000 anuros em cinza, com quatro clados coloridos (azul, verde, laranja e vermelho) onde a relação entre frequência do canto e tamanho do corpo mudou; fotos de uma rã de cada clado em volta." height="560px"}
+:::
+::: {.column width="56%"}
+O `bayou` estima, por MCMC com saltos reversíveis, o **número**, o
+**lugar** e o **tamanho** das mudanças no intercepto e na inclinação de
+uma relação, sem definir os clados antes.
+
+Frequência dominante × tamanho do corpo em 2.176 espécies de anuros:
+só **quatro** escapes da alometria acústica (probabilidade posterior > 0,7).
+
+::: {.ref}
+[Tonini et al. (2020)](https://doi.org/10.1002/ece3.6155), *Ecol. Evol.* 10: 3686–3695, Fig. 2 (CC BY 4.0). `bayou`: [Uyeda & Harmon (2014)](https://doi.org/10.1093/sysbio/syu057); regressão: [Uyeda et al. (2017)](https://doi.org/10.1086/692326).
+:::
+:::
+::::
+
+## Quatro escapes alométricos
+
+:::: {.columns}
+::: {.column width="58%"}
+![](../assets/terceiros/tonini-2020-fig3.jpg){fig-alt="Quatro linhas, uma por linhagem que escapou da alometria (azul, verde, laranja e vermelho). Em cada uma, a foto da rã, a dispersão de frequência dominante contra tamanho do corpo com a reta cinza da maioria das espécies e a reta colorida da linhagem, e as posteriores do intercepto e da inclinação, coloridas, deslocadas em relação às cinzas." height="560px"}
+:::
+::: {.column width="42%"}
+Cinza: a relação da maioria das espécies. Colorido: cada linhagem que
+escapou, com outra reta.
+
+À direita de cada painel, as posteriores do **intercepto** (θ) e da
+**inclinação** (β): a incerteza vem junto.
+
+::: {.ref}
+[Tonini et al. (2020)](https://doi.org/10.1002/ece3.6155), Fig. 3 (CC BY 4.0).
+:::
+:::
+::::
+
+## Taxas diferentes nos resíduos
+
+```{r}
+#| fig-height: 3.4
+#| fig-alt: "Erro tipo I contra o log da razão de taxas entre dois clados. O OLS erra em cerca de metade das simulações em toda a faixa; o PGLS com λ global fica perto de 5% com taxa homogênea e sobe à medida que as taxas se afastam; o PGLS com a matriz C verdadeira fica em 5%. À direita, a mesma árvore de 128 espécies com taxas iguais e com o clado 2, em ferrugem, evoluindo cem vezes mais devagar."
+fig_mazel(mz)
+```
+
+X e Y **independentes**, os dois com σ² diferente em dois clados. Com
+$\sigma^2_2 = \sigma^2_1/1000$, o PGLS com λ global acusa associação em
+`r pct(erro("lambda", 1/1000))` das vezes (o esperado é 5%); com a **C**
+verdadeira, em `r pct(erro("vcv", 1/1000))`.
+
+::: {.ref}
+Redesenhado de [Mazel et al. (2016)](https://doi.org/10.1890/15-0086.1), *Ecology* 97: 286–293, Fig. 2, com simulação própria: árvore de Yule com 128 espécies, `r mz$nsim` simulações por razão (lá, 1.000, e também 3 a 9 mudanças de taxa, com resultado parecido).
+:::
+
+## Uma correção em três passos
+
+1. Ajustar um BM com várias taxas aos **resíduos do OLS** (lá, o `auteur`; aqui, uma mudança de taxa por ML, escolhida por AICc)
+2. Reescalar a árvore com essas taxas e refazer o PGLS
+3. Ficar com o **maior *P*** entre o PGLS com λ global e o corrigido
+
+```{r}
+#| fig-height: 2.9
+#| fig-alt: "O mesmo gráfico de erro tipo I, agora com o PGLS corrigido e a combinação dos dois testes: a combinação fica perto de 5% em toda a faixa de razões de taxa."
+fig_mazel(mz, c("OLS", "lambda", "vcv", "corrigido", "combinacao"))
+```
+
+::: {.ref}
+Redesenhado de Mazel et al. (2016), Fig. 3. O passo 3 controla o erro dos dois testes em sequência ([ter Braak et al. 2012](https://doi.org/10.1890/12-0126.1)).
+:::
+
+## Um salto num só ramo
+
+```{r}
+#| fig-height: 3.4
+#| fig-alt: "À esquerda, uma árvore de 64 espécies com um ramo grosso em ferrugem, onde X e Y saltaram juntos. À direita, os contrastes de Y contra os de X: uma nuvem sem relação e um ponto isolado longe, em ferrugem; a reta de mínimos quadrados sobe, puxada por esse ponto, e a reta robusta fica quase plana."
+fig_robusta(rb)
+```
+
+X e Y independentes, mais um salto nos dois num único ramo: o PGLS acusa
+associação (*P* `r pval(rb$p_ols)`). Um estimador **robusto** dá peso zero
+ao contraste do salto; inclinação de `r num(rb$b_ols, 2)` para
+`r num(rb$b_rob, 2)`.
+
+::: {.ref}
+[Adams et al. (2024)](https://doi.org/10.1093/sysbio/syad070), *Syst. Biol.* 73: 140–157: regressão filogenética robusta. Evolução não replicada: [Uyeda et al. (2018)](https://doi.org/10.1093/sysbio/syy031). Ilustração simulada; aqui, bisquare de Tukey nos contrastes.
 :::
 
 # 7. Incerteza filogenética {.secao}
