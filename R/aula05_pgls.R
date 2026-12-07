@@ -166,8 +166,8 @@ sensibilidade_anolis <- function(nrep = 200, seed = 48) {
 #' amostragem (estimativas × % retirada). O painel da amostragem só é impresso
 #' pelo pacote, sem devolver objeto: capturamos com `grid.grab()`.
 fig_sensibilidade <- function(s = sensibilidade_anolis(), seed = 50) {
+  pdf(NULL)   # o sensi_plot abre um dispositivo (Rplots.pdf) ao desenhar
   g1 <- sensiPhy::sensi_plot(s$obj_influ, graphs = 2)
-  pdf(NULL)
   set.seed(seed)   # o painel usa position = "jitter", sorteado ao desenhar
   sensiPhy::sensi_plot(s$obj_samp, graphs = 1)
   g2 <- grid::grid.grab()

@@ -151,6 +151,50 @@ fig_fenograma95 <- function() {
                                ftype = "off", ylab = "log SVL", xlab = "tempo (altura = 1)")
 }
 
+#' Estados ancestrais sob OU: estica a árvore pelo α e usa o fastAnc
+#'
+#' Comprimento máximo (log) das enguias (Collar et al. 2014): BM, OU e EB
+#' com `fitContinuous`; a árvore é reescalada pelo α do OU
+#' (`rescale(arvore, "OU", alpha)`: genérico do phytools, método do geiger;
+#' o antigo `geiger::transform.phylo`) e o `fastAnc` roda nela. Conferência:
+#' a raiz estimada na árvore esticada é o z0 do OU ajustado.
+#' `phytools::anc.ML(model = "OU")` não converge nesta árvore.
+ou_enguias <- function(seed = 702) {
+  X  <- read.csv(here::here("aula-03-sinal/elopomorph.csv"), row.names = 1)
+  tr <- ape::read.tree(here::here("aula-03-sinal/elopomorph.tre"))
+  x  <- setNames(log(X$Max_TL_cm), rownames(X))[tr$tip.label]
+  set.seed(seed)   # o fitContinuous sorteia pontos de partida
+  fits <- lapply(c(BM = "BM", OU = "OU", EB = "EB"), \(m) suppressWarnings(geiger::fitContinuous(tr, x, model = m)))
+  aicc <- sapply(fits, \(f) f$opt$aicc)
+  alfa <- fits$OU$opt$alpha
+  to <- geiger:::rescale.phylo(tr, model = "OU", alpha = alfa)
+  a_bm <- phytools::fastAnc(tr, x, vars = TRUE, CI = TRUE)
+  a_ou <- phytools::fastAnc(to, x, vars = TRUE, CI = TRUE)
+  altura <- max(ape::node.depth.edgelength(tr))
+  prof <- ape::node.depth.edgelength(tr)[as.integer(names(a_bm$ace))]
+  nos <- tibble(no = names(a_bm$ace), idade = altura - prof,
+                bm = a_bm$ace, bm_lo = a_bm$CI95[, 1], bm_hi = a_bm$CI95[, 2],
+                ou = a_ou$ace, ou_lo = a_ou$CI95[, 1], ou_hi = a_ou$CI95[, 2])
+  list(arvore = tr, arvore_ou = to, x = x, daicc = aicc - min(aicc), alfa = alfa,
+       meia_vida = log(2) / alfa, altura = altura, z0 = fits$OU$opt$z0, nos = nos)
+}
+fig_ou_arvores <- function(o = ou_enguias()) {
+  t1 <- plot_arvore(o$arvore, rotulos = FALSE, larg = .7) + ggtitle("árvore original")
+  t2 <- plot_arvore(o$arvore_ou, rotulos = FALSE, larg = .7) + ggtitle("esticada pelo OU")
+  (t1 | t2) & theme(plot.title = element_text(size = 18, face = "bold", colour = cores[["texto"]]))
+}
+fig_ou_nos <- function(o = ou_enguias()) {
+  d <- o$nos
+  ggplot(d, aes(bm, ou, colour = idade)) +
+    geom_abline(colour = cores[["neutro"]], linetype = "22") +
+    geom_errorbar(aes(ymin = ou_lo, ymax = ou_hi), alpha = .35, width = 0) +
+    geom_errorbar(aes(xmin = bm_lo, xmax = bm_hi), alpha = .35, width = 0, orientation = "y") +
+    geom_point(size = 3) +
+    scale_colour_gradient(low = cores[["accent"]], high = cores[["ferrugem"]], name = "idade\ndo nó") +
+    labs(x = "estimativa sob BM (log comprimento)", y = "estimativa sob OU\n(árvore esticada)") +
+    tema_aula(16) + theme(legend.position = "right")
+}
+
 fig_tendencia_fosseis <- function(d = tendencia_fosseis()) {
   ggplot(d, aes(verdadeiro, estimado)) +
     geom_abline(linetype = "22", colour = cores[["neutro"]]) +

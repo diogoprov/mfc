@@ -39,6 +39,7 @@ g  <- guia_ancestrais()
 aj <- ajustes_enguias()
 cs <- mapas_squamata()
 td <- tendencia_fosseis()
+ou <- ou_enguias()
 erro <- td |> group_by(modelo) |> summarise(r = cor(verdadeiro, estimado), vies = mean(estimado - verdadeiro))
 ic <- function(no) paste0(num(g$ic[no, 1], 2), " a ", num(g$ic[no, 2], 2))
 cont_e <- aj$contagens[, "N"]
@@ -326,6 +327,42 @@ fig_fenograma95()
 
 ::: {.ref}
 [Finarelli & Flynn (2006)](https://doi.org/10.1080/10635150500541698), *Syst. Biol.* 55: 301–313; precisão dos métodos: [Webster & Purvis (2002)](https://doi.org/10.1098/rspb.2001.1873), *Proc. R. Soc. B* 269: 143–149.
+:::
+
+## E se o melhor modelo for um OU?
+
+```{r}
+#| fig-height: 3.1
+#| fig-alt: "À esquerda, a árvore das enguias com os comprimentos de ramo originais; à direita, a mesma árvore reescalada pelo alfa do OU: os ramos internos encolhem perto da raiz e os ramos terminais ficam longos."
+fig_ou_arvores(ou)
+```
+
+Enguias (log do comprimento máximo): o OU1 vence (ΔAICc do BM =
+`r num(ou$daicc[["BM"]], 1)`; do EB = `r num(ou$daicc[["EB"]], 1)`), com
+meia-vida de `r num(ou$meia_vida, 1)` numa árvore de altura
+`r num(ou$altura, 0)`. **Estique a árvore pelo α** e estime nela:
+`rescale(arvore, "OU", alpha = α)` → `fastAnc(arvore_ou, x)`.
+
+::: {.ref}
+`rescale()` do `geiger` (antes `transform.phylo`); ou `motmot::transformPhylo()` ([Thomas & Freckleton 2012](https://doi.org/10.1111/j.2041-210X.2011.00132.x), *Methods Ecol. Evol.* 3: 145–151). Dados de Collar et al. (2014).
+:::
+
+## BM × OU nos nós
+
+```{r}
+#| fig-height: 3.2
+#| fig-alt: "Estimativas dos estados ancestrais das enguias sob OU (árvore esticada) contra as estimativas sob BM, com os IC 95% em barras; os nós antigos, em ferrugem, ficam todos perto de 4,36 sob OU, e os nós recentes, em azul, acompanham a diagonal."
+fig_ou_nos(ou)
+```
+
+Sob OU, os nós antigos são puxados para o ótimo (θ = `r num(ou$z0, 2)`;
+no `fitContinuous`, θ é o estado da raiz) e os IC encolhem: largura média de
+`r num(mean(ou$nos$bm_hi - ou$nos$bm_lo), 2)` sob BM e
+`r num(mean(ou$nos$ou_hi - ou$nos$ou_lo), 2)` sob OU. Os nós recentes
+mudam pouco: perto das pontas, os dois modelos concordam.
+
+::: {.ref}
+O `phytools::anc.ML(model = "OU")` faz a estimativa direto, mas não convergiu nesta árvore. Em OU, α e σ² são correlacionados ([Ho & Ané 2014](https://doi.org/10.1111/2041-210X.12285)): confira o α antes de esticar a árvore (Aula 4).
 :::
 
 ## Uma tendência com fósseis
