@@ -166,7 +166,9 @@ quando ele decidir.
   Purvis, Aula 3); `phylolm` (Aula 5); `mvMORPH` (OU multi-regime, Aula 4;
   previsto no plano para a Aula 8); `corHMM` (taxas ocultas e
   `fitCorrelationTest`, Aula 6) e `rr2` (R² de PGLS, Aula 5), ambos sugeridos
-  pelo Diogo; `geomorph` (Aula 8, aprovado em 20/out/2026). PhylogeneticEM
+  pelo Diogo; `geomorph` (Aula 8, aprovado em 20/out/2026); `sensiPhy` 0.8.5 (Aula 5,
+  aprovado em 07/dez/2026; retirado do CRAN em out/2026, instalado do
+  arquivo do CRAN). PhylogeneticEM
   só citado, sem instalar. Sem `ggtree` (árvores por função
   própria) e sem `brms`. `rphylopic` só para baixar silhuetas, fora do render.
 - **Não entram** (como na multidimensionais): Kahoot, webR, "Teste-se",

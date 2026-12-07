@@ -51,6 +51,8 @@ inc <- incerteza()
 pw  <- pwr_anolis()
 mz  <- mazel_sim()
 rb  <- robusta_sim()
+sn  <- sensibilidade_anolis()
+sn_q <- quantile(sn$samp$b[sn$samp$prop == .5], c(.025, .975))
 pct <- function(x) paste0(round(100 * x), "%")
 erro <- function(m, razao) mz$res$erro_I[mz$res$metodo == m & abs(mz$res$r - razao) < 1e-12]
 ```
@@ -314,6 +316,24 @@ os resíduos brutos de um GLS continuam correlacionados pela filogenia.
 ::: {.nota}
 O grupo de resíduos negativos são os *twig*, de membros curtos: um
 preditor que falta no modelo (bloco 4).
+:::
+
+## O resultado depende de poucas espécies?
+
+```{r}
+#| fig-height: 3.4
+#| fig-alt: "À esquerda, a inclinação do PGLS de membro posterior contra SVL ao retirar cada espécie dos Anolis, quase toda perto de 1,05; cinco espécies se afastam um pouco, entre 1,03 e 1,07. À direita, a distribuição da inclinação ao retirar de 10% a 50% das espécies ao acaso, mais larga quanto mais se retira, sempre centrada perto de 1,05."
+fig_sensibilidade(sn)
+```
+
+Análise de sensibilidade: refaça o PGLS retirando **uma espécie de cada
+vez** e **parte das espécies ao acaso**. Retirando cada uma das
+`r sn$n` espécies, a inclinação vai de `r num(min(sn$influ$b))` a
+`r num(max(sn$influ$b))`; sem metade delas, fica entre `r num(sn_q[1])` e
+`r num(sn_q[2])`, com *P* < 0,05 em `r pct(sn$sinal$perc.sign.estimate[sn$sinal$percent_sp_removed == 50])` dos sorteios.
+
+::: {.ref}
+Pacote `sensiPhy` ([Paterno et al. 2018](https://doi.org/10.1111/2041-210X.12990), *Methods Ecol. Evol.* 9: 1461–1467): `influ_phylm()` e `samp_phylm()` (`r sn$nrep` sorteios por proporção); varia também clados, árvores e a variação intraespecífica. Retirado do CRAN em 2026: instale do arquivo do CRAN.
 :::
 
 ## Armadilhas comuns {.muito-grande}

@@ -142,6 +142,46 @@ fig_diagnostico <- function(m = modelos_anolis()) {
   (g1 | g2 | g3 | g4)
 }
 
+#' Análise de sensibilidade do PGLS dos Anolis com o sensiPhy
+#'
+#' (Paterno et al. 2018; versão 0.8.5, retirada do CRAN em 2026, instalada do
+#' arquivo): espécies influentes (`influ_phylm`, retira uma de cada vez) e
+#' amostragem (`samp_phylm`, retira 10–50% das espécies ao acaso). PGLS com
+#' λ (`phylolm`), como no bloco 3.
+sensibilidade_anolis <- function(nrep = 200, seed = 48) {
+  a <- anolis_dados(); d <- a$dados
+  inf <- sensiPhy::influ_phylm(hll ~ svl, d, a$arvore, model = "lambda", track = FALSE)
+  set.seed(seed)   # samp_phylm sorteia as espécies retiradas com sample()
+  smp <- sensiPhy::samp_phylm(hll ~ svl, d, a$arvore, n.sim = nrep, model = "lambda", track = FALSE)
+  e <- inf$sensi.estimates
+  list(b0 = inf$full.model.estimates$coef["svl", "Estimate"],
+       influ = tibble(sp = e$species, b = e$estimate, dif = e$DIFestimate, sdif = e$sDIFestimate,
+                      influente = e$species %in% inf$influential.species$influ.sp.estimate),
+       samp = tibble(prop = smp$sensi.estimates$n.percent / 100, b = smp$sensi.estimates$estimate,
+                     p = smp$sensi.estimates$pval.estimate),
+       sinal = smp$sign.analysis, n = nrow(d), nrep = nrep)
+}
+fig_sensibilidade <- function(s = sensibilidade_anolis()) {
+  base <- tema_aula(15)
+  inf <- s$influ |> arrange(dif) |> mutate(ordem = row_number())
+  # pontos quase sobrepostos (garmani e opalinus) ganham um rótulo só
+  rot <- filter(inf, influente) |> group_by(g = round(b, 3)) |>
+    summarise(ordem = min(ordem), b = first(b), dif = first(dif),
+              lab = paste0("A. ", sp, collapse = " e "), .groups = "drop")
+  g1 <- ggplot(inf, aes(ordem, b)) +
+    geom_hline(yintercept = s$b0, colour = cores[["ferrugem"]], linewidth = 1) +
+    geom_point(aes(colour = influente), size = 2.6) +
+    geom_text(data = rot, aes(label = lab), size = 4.3, fontface = "italic",
+              hjust = ifelse(rot$dif > 0, 1.1, -.1), colour = cores[["texto"]]) +
+    scale_colour_manual(values = c(`FALSE` = cores[["accent"]], `TRUE` = cores[["texto"]]), guide = "none") +
+    labs(x = "espécie retirada (ordenadas)", y = "inclinação", title = "espécies influentes") + base
+  g2 <- ggplot(s$samp, aes(factor(paste0(100 * prop, "%"), levels = paste0(100 * sort(unique(prop)), "%")), b)) +
+    geom_hline(yintercept = s$b0, colour = cores[["ferrugem"]], linewidth = 1) +
+    geom_violin(fill = cores[["accent"]], colour = NA, alpha = .75) +
+    labs(x = "espécies retiradas ao acaso", y = "inclinação", title = "amostragem") + base
+  (g1 | g2) + patchwork::plot_layout(widths = c(1.15, 1))
+}
+
 #' Membro posterior relativo (resíduo do PGLS sob BM) por ecomorfo
 fig_ecomorfos <- function(m = modelos_anolis()) {
   d <- m$dados
