@@ -182,6 +182,56 @@ fig_sensibilidade <- function(s = sensibilidade_anolis()) {
   (g1 | g2) + patchwork::plot_layout(widths = c(1.15, 1))
 }
 
+#' Adequação do PGLS dos Anolis com o arbutus (Pennell et al. 2015)
+#'
+#' Seis estatísticas dos contrastes da árvore "unitária" (reescalada pelo
+#' modelo ajustado), observadas contra `nsim` simulações sob o próprio modelo.
+#' arbutus 0.1.2 (só no GitHub, mwpennell/arbutus). Dois contornos:
+#' - `check_pic_stat()` usa `any(x == "" || ...)`, que dá erro no R >= 4.3;
+#'   trocamos por uma cópia com a mesma lógica, vetorizada;
+#' - os resíduos do gls precisam de nomes: os rótulos da árvore dos Anolis
+#'   carregam um atributo `names`, que tiramos antes de ajustar.
+adequacao_anolis <- function(nsim = 1000, seed = 49) {
+  chk <- function(stats) {
+    if (is.null(stats)) stats <- arbutus::default_pic_stat()
+    else if (!is.list(stats) || is.null(names(stats)) || length(stats) == 0 || any(names(stats) == ""))
+      stop("'stats' must be a named list with at least one element")
+    else if (!all(sapply(stats, is.function))) stop("All elements of stats must be functions")
+    stats
+  }
+  utils::assignInNamespace("check_pic_stat", chk, "arbutus")
+  a <- anolis_dados(); tr <- a$arvore; d <- a$dados
+  tr$tip.label <- unname(tr$tip.label); d$sp <- unname(d$sp); rownames(d) <- d$sp
+  pg <- gls(hll ~ svl, d, correlation = corPagel(1, tr, form = ~sp), method = "ML")
+  set.seed(seed)
+  x <- arbutus::arbutus(pg, nsim = nsim)
+  list(p = x$p.values, obs = x$obs, sim = x$sim, nsim = nsim)
+}
+fig_adequacao <- function(a = adequacao_anolis()) {
+  rot <- c(m.sig = "m.sig: taxa média", c.var = "c.var: variação das taxas",
+           s.var = "s.var: contraste × variância", s.asr = "s.asr: contraste × ancestral",
+           s.hgt = "s.hgt: contraste × altura do nó", d.cdf = "d.cdf: normalidade")
+  et <- function(k) factor(rot[k], levels = rot)
+  sim <- tidyr::pivot_longer(a$sim, everything(), names_to = "k") |> mutate(k = et(k))
+  obs <- tibble(k = names(a$obs), v = unlist(a$obs), p = a$p[names(a$obs)]) |>
+    mutate(falha = p < .05, rotp = ifelse(p < .001, "P < 0,001", paste0("P = ", num(p, 3))))
+  # rótulo do lado oposto ao valor observado; folga para a linha não colar na borda
+  lim <- sim |> mutate(k = names(rot)[as.integer(k)]) |> group_by(k) |>
+    summarise(med = median(value), lo = min(value), hi = max(value), .groups = "drop")
+  obs <- left_join(obs, lim, by = "k") |>
+    mutate(direita = v < med, x_rot = ifelse(direita, Inf, -Inf), hj = ifelse(direita, 1.05, -.05),
+           folga = v + sign(v - med) * .08 * (pmax(hi, v) - pmin(lo, v)), k = et(k))
+  ggplot(sim, aes(value)) +
+    geom_blank(data = obs, aes(x = folga)) +
+    geom_histogram(bins = 30, fill = cores[["neutro"]], colour = cores[["papel"]]) +
+    geom_vline(data = obs, aes(xintercept = v, colour = falha), linewidth = 1.2) +
+    geom_text(data = obs, aes(x = x_rot, y = Inf, label = rotp, colour = falha, hjust = hj), vjust = 1.4, size = 4.6) +
+    scale_colour_manual(values = c(`FALSE` = cores[["accent"]], `TRUE` = cores[["ferrugem"]]), guide = "none") +
+    facet_wrap(~k, nrow = 2, scales = "free") +
+    labs(x = "valor da estatística (cinza: simulado sob o modelo; linha: observado)", y = NULL) +
+    tema_aula(14) + theme(axis.text.y = element_blank(), strip.text = element_text(size = 14, hjust = 0))
+}
+
 #' Membro posterior relativo (resíduo do PGLS sob BM) por ecomorfo
 fig_ecomorfos <- function(m = modelos_anolis()) {
   d <- m$dados

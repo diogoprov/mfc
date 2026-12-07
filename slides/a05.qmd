@@ -52,6 +52,7 @@ pw  <- pwr_anolis()
 mz  <- mazel_sim()
 rb  <- robusta_sim()
 sn  <- sensibilidade_anolis()
+ad  <- adequacao_anolis()
 sn_q <- quantile(sn$samp$b[sn$samp$prop == .5], c(.025, .975))
 pct <- function(x) paste0(round(100 * x), "%")
 erro <- function(m, razao) mz$res$erro_I[mz$res$metodo == m & abs(mz$res$r - razao) < 1e-12]
@@ -334,6 +335,45 @@ vez** e **parte das espécies ao acaso**. Retirando cada uma das
 
 ::: {.ref}
 Pacote `sensiPhy` ([Paterno et al. 2018](https://doi.org/10.1111/2041-210X.12990), *Methods Ecol. Evol.* 9: 1461–1467): `influ_phylm()` e `samp_phylm()` (`r sn$nrep` sorteios por proporção); varia também clados, árvores e a variação intraespecífica. Retirado do CRAN em 2026: instale do arquivo do CRAN.
+:::
+
+## O modelo é adequado aos dados?
+
+```{r}
+#| fig-height: 3.3
+#| fig-alt: "Seis histogramas de estatísticas dos contrastes simuladas sob o PGLS com lambda dos Anolis, com o valor observado marcado: a taxa média e a normalidade ficam dentro do simulado; a variação das taxas, a relação dos contrastes com a variância esperada, com o estado ancestral e com a altura do nó ficam fora."
+fig_adequacao(ad)
+```
+
+Ajuste relativo (AIC) não diz se o modelo descreve os dados. O `arbutus`
+reescala a árvore pelo modelo ajustado e compara os contrastes dos resíduos
+com `r format(ad$nsim, big.mark = ".")` simulações: a taxa média passa
+(*P* `r pval(ad$p[["m.sig"]])`), mas a variação das taxas não
+(*P* `r pval(ad$p[["c.var"]])`), nem a relação com a altura do nó
+(*P* `r pval(ad$p[["s.hgt"]])`).
+
+::: {.ref}
+[Pennell et al. (2015)](https://doi.org/10.1086/682022), *Am. Nat.* 186: E33–E50; pacote `arbutus` 0.1.2 (GitHub, `mwpennell/arbutus`).
+:::
+
+## Lendo o `arbutus` nos *Anolis*
+
+| Estatística | O que mede | Aqui | Leitura |
+|---|---|---|---|
+| c.var | variação do tamanho dos contrastes | maior que o simulado (*P* `r pval(ad$p[["c.var"]])`) | a taxa varia entre linhagens |
+| s.var | contraste × desvio esperado (ramo) | positiva (*P* `r pval(ad$p[["s.var"]])`) | mais mudança nos ramos longos do que o modelo prevê |
+| s.hgt | contraste × idade do nó | positiva (*P* `r pval(ad$p[["s.hgt"]])`) | mais mudança nos nós antigos: taxa maior no início da radiação |
+| s.asr | contraste × estado ancestral | negativa (*P* `r pval(ad$p[["s.asr"]])`) | a taxa depende do valor do resíduo |
+
+::: {.fragment}
+Um BM (ou λ) de taxa única não descreve os resíduos. A inclinação resiste
+(slide anterior), mas os erros-padrão e os valores de *P* podem estar
+errados (Mazel et al. 2016, bloco 6). Próximo passo: modelos de taxas
+variáveis nos resíduos (Aula 4; PWR e `bayou`, bloco 6).
+:::
+
+::: {.ref}
+O `arbutus` diz *onde* o modelo falha, não qual modelo usar; a leitura de cada estatística segue Pennell et al. (2015), e a de "início da radiação" é interpretação nossa.
 :::
 
 ## Armadilhas comuns {.muito-grande}

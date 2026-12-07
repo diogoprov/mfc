@@ -168,7 +168,8 @@ quando ele decidir.
   `fitCorrelationTest`, Aula 6) e `rr2` (R² de PGLS, Aula 5), ambos sugeridos
   pelo Diogo; `geomorph` (Aula 8, aprovado em 20/out/2026); `sensiPhy` 0.8.5 (Aula 5,
   aprovado em 07/dez/2026; retirado do CRAN em out/2026, instalado do
-  arquivo do CRAN). PhylogeneticEM
+  arquivo do CRAN) e `arbutus` 0.1.2 (Aula 5, aprovado em 07/dez/2026; só
+  no GitHub; `check_pic_stat()` precisa de contorno no R ≥ 4.3). PhylogeneticEM
   só citado, sem instalar. Sem `ggtree` (árvores por função
   própria) e sem `brms`. `rphylopic` só para baixar silhuetas, fora do render.
 - **Não entram** (como na multidimensionais): Kahoot, webR, "Teste-se",
