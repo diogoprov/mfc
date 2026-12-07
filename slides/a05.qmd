@@ -323,7 +323,7 @@ preditor que falta no modelo (bloco 4).
 
 ```{r}
 #| fig-height: 3.4
-#| fig-alt: "À esquerda, a inclinação do PGLS de membro posterior contra SVL ao retirar cada espécie dos Anolis, quase toda perto de 1,05; cinco espécies se afastam um pouco, entre 1,03 e 1,07. À direita, a distribuição da inclinação ao retirar de 10% a 50% das espécies ao acaso, mais larga quanto mais se retira, sempre centrada perto de 1,05."
+#| fig-alt: "Figuras do sensiPhy. À esquerda, membro posterior contra SVL dos Anolis com o tamanho de cada ponto proporcional à mudança padronizada na inclinação quando a espécie é retirada; garmani, opalinus, cyanopleurus, cupeyalensis e occultus estão nomeadas. À direita, as inclinações estimadas ao retirar de 10% a 50% das espécies ao acaso, mais espalhadas quanto mais se retira, quase todas a menos de 5% da inclinação com todas as espécies."
 fig_sensibilidade(sn)
 ```
 

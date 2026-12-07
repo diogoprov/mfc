@@ -159,27 +159,20 @@ sensibilidade_anolis <- function(nrep = 200, seed = 48) {
                       influente = e$species %in% inf$influential.species$influ.sp.estimate),
        samp = tibble(prop = smp$sensi.estimates$n.percent / 100, b = smp$sensi.estimates$estimate,
                      p = smp$sensi.estimates$pval.estimate),
-       sinal = smp$sign.analysis, n = nrow(d), nrep = nrep)
+       sinal = smp$sign.analysis, n = nrow(d), nrep = nrep, obj_influ = inf, obj_samp = smp)
 }
-fig_sensibilidade <- function(s = sensibilidade_anolis()) {
-  base <- tema_aula(15)
-  inf <- s$influ |> arrange(dif) |> mutate(ordem = row_number())
-  # pontos quase sobrepostos (garmani e opalinus) ganham um rótulo só
-  rot <- filter(inf, influente) |> group_by(g = round(b, 3)) |>
-    summarise(ordem = min(ordem), b = first(b), dif = first(dif),
-              lab = paste0("A. ", sp, collapse = " e "), .groups = "drop")
-  g1 <- ggplot(inf, aes(ordem, b)) +
-    geom_hline(yintercept = s$b0, colour = cores[["ferrugem"]], linewidth = 1) +
-    geom_point(aes(colour = influente), size = 2.6) +
-    geom_text(data = rot, aes(label = lab), size = 4.3, fontface = "italic",
-              hjust = ifelse(rot$dif > 0, 1.1, -.1), colour = cores[["texto"]]) +
-    scale_colour_manual(values = c(`FALSE` = cores[["accent"]], `TRUE` = cores[["texto"]]), guide = "none") +
-    labs(x = "espécie retirada (ordenadas)", y = "inclinação", title = "espécies influentes") + base
-  g2 <- ggplot(s$samp, aes(factor(paste0(100 * prop, "%"), levels = paste0(100 * sort(unique(prop)), "%")), b)) +
-    geom_hline(yintercept = s$b0, colour = cores[["ferrugem"]], linewidth = 1) +
-    geom_violin(fill = cores[["accent"]], colour = NA, alpha = .75) +
-    labs(x = "espécies retiradas ao acaso", y = "inclinação", title = "amostragem") + base
-  (g1 | g2) + patchwork::plot_layout(widths = c(1.15, 1))
+#' Figuras do próprio sensiPhy (`sensi_plot()`): o painel 2 da influência
+#' (dispersão com |sDF|, espécies influentes nomeadas) e o painel 1 da
+#' amostragem (estimativas × % retirada). O painel da amostragem só é impresso
+#' pelo pacote, sem devolver objeto: capturamos com `grid.grab()`.
+fig_sensibilidade <- function(s = sensibilidade_anolis(), seed = 50) {
+  g1 <- sensiPhy::sensi_plot(s$obj_influ, graphs = 2)
+  pdf(NULL)
+  set.seed(seed)   # o painel usa position = "jitter", sorteado ao desenhar
+  sensiPhy::sensi_plot(s$obj_samp, graphs = 1)
+  g2 <- grid::grid.grab()
+  dev.off()
+  (g1 | patchwork::wrap_elements(full = g2)) + patchwork::plot_layout(widths = c(1.1, 1))
 }
 
 #' Adequação do PGLS dos Anolis com o arbutus (Pennell et al. 2015)
