@@ -103,7 +103,7 @@ tab
 ```
 
 Nenhum modelo se destaca: os pesos dizem quanto cada modelo é apoiado em
-relação aos outros, não se ele é bom. O α do OU deve ser lido pela
+relação aos outros, não se ele é bom. O α do OU deve ser interpretado pela
 **meia-vida**, comparada com a altura da árvore:
 
 ```{r}

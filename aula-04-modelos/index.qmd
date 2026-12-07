@@ -78,7 +78,7 @@ use o log da massa corporal (`bodyMass`). (1) Ajuste BM, OU e EB com
 número de parâmetros, AICc, ΔAICc e pesos. (3) Se o OU for competitivo,
 calcule a meia-vida e compare-a com a altura da árvore. (4) Explique por
 que o modelo de tendência não entra nesta comparação. *Avaliação:*
-interpreta os pesos como suporte relativo, lê α pela meia-vida e não
+interpreta os pesos como suporte relativo e α pela meia-vida e não
 confunde OU com seleção estabilizadora.
 
 ::: {.callout-tip collapse="true" appearance="simple"}

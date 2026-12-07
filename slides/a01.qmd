@@ -224,7 +224,7 @@ fig_enraizar()
 ::: {.medio}
 Raiz no ramo de A: A não é mais aparentado a B do que a C ou D. Raiz no ramo
 central: A é irmão de B, e os dois são grupo-irmão de C e D. A raiz muda a
-leitura.
+interpretação.
 :::
 
 ## Politomias

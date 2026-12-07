@@ -533,7 +533,7 @@ fig_filomorfo()
 Os nós ficam nas estimativas por ML dos dois atributos; volta na Aula 8.
 :::
 
-## Como ler um filomorfoespaço
+## Como interpretar um filomorfoespaço
 
 ```{r}
 #| fig-width: 12

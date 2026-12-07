@@ -130,7 +130,7 @@ plot(gomes_dat, cex = .7); axisPhylo()
 is.rooted(barb); is.binary(barb); is.ultrametric(barb)
 ```
 
-Desenraizar e enraizar de novo muda a leitura da árvore (slides, bloco 1):
+Desenraizar e enraizar de novo muda a interpretação da árvore (slides, bloco 1):
 
 ```{r}
 #| fig-height: 3.2

@@ -629,7 +629,7 @@ estimativa sequencial e a conjunta.
 
 ::: {.nota}
 No OUM dos *Anolis*, a meia-vida é `r num(log(2) / oum_a, 2)` da altura da
-árvore: o puxão é forte, e α deve ser lido com cuidado.
+árvore: o puxão é forte, e α deve ser interpretado com cuidado.
 :::
 
 ## Uma nota de cautela {.grande}

@@ -223,7 +223,7 @@ Atributo A das 7 espécies (Aula 2):
 Conferido com `phytools::phylosig(arvore, A, method = "K")`.
 :::
 
-## Como ler o K
+## Como interpretar o K
 
 ```{r}
 #| fig-height: 3.8

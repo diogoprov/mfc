@@ -356,9 +356,9 @@ com `r format(ad$nsim, big.mark = ".")` simulações: a taxa média passa
 [Pennell et al. (2015)](https://doi.org/10.1086/682022), *Am. Nat.* 186: E33–E50; pacote `arbutus` 0.1.2 (GitHub, `mwpennell/arbutus`).
 :::
 
-## Lendo o `arbutus` nos *Anolis*
+## Interpretando o `arbutus` nos *Anolis*
 
-| Estatística | O que mede | Aqui | Leitura |
+| Estatística | O que mede | Aqui | Interpretação |
 |---|---|---|---|
 | c.var | variação do tamanho dos contrastes | maior que o simulado (*P* `r pval(ad$p[["c.var"]])`) | a taxa varia entre linhagens |
 | s.var | contraste × desvio esperado (ramo) | positiva (*P* `r pval(ad$p[["s.var"]])`) | mais mudança nos ramos longos do que o modelo prevê |
@@ -373,7 +373,7 @@ variáveis nos resíduos (Aula 4; PWR e `bayou`, bloco 6).
 :::
 
 ::: {.ref}
-O `arbutus` diz *onde* o modelo falha, não qual modelo usar; a leitura de cada estatística segue Pennell et al. (2015), e a de "início da radiação" é interpretação nossa.
+O `arbutus` diz *onde* o modelo falha, não qual modelo usar; a interpretação de cada estatística segue Pennell et al. (2015), e a de "início da radiação" é nossa.
 :::
 
 ## Armadilhas comuns {.muito-grande}
@@ -480,7 +480,7 @@ phylolm::phyloglm(lamelas ~ svl, data = dados, phy = arvore, method = "poisson_G
 [Ives & Garland (2010)](https://doi.org/10.1093/sysbio/syp074); [Paradis & Claude (2002)](https://doi.org/10.1006/jtbi.2002.3066); [Ho & Ané (2014)](https://doi.org/10.1093/sysbio/syu005).
 :::
 
-## Lendo os dois modelos {.grande .tabela-grande}
+## Interpretando os dois modelos {.grande .tabela-grande}
 
 | Modelo | Coeficiente | Estimativa | *p* |
 |---|---|---:|---:|
