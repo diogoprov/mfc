@@ -228,6 +228,47 @@ evol_vcv_sunfish <- function() {
   phytools::evol.vcv(sunfish.tree, as.matrix(sunfish.data[, c("gape.width", "buccal.length")]))
 }
 
+#' Regressão filogeneticamente ponderada (PWR; Davies et al. 2019): um GLS
+#' local para cada espécie focal, com as outras espécies pesadas por um
+#' núcleo gaussiano da distância patrística, w = exp(-d² / 2h²).
+#' Inclinação local: (X' A X)⁻¹ X' A y, com A = W^½ C⁻¹ W^½ (BM).
+#' A largura de banda h sai de uma validação cruzada deixando uma espécie
+#' de fora (soma dos quadrados dos erros de predição), numa grade fixa.
+pwr_anolis <- function(grade = seq(.3, 1.5, .05)) {
+  m <- modelos_anolis(); d <- m$dados; tr <- m$arvore
+  C  <- ape::vcv(tr)[d$sp, d$sp]; Ci <- chol2inv(chol(C))
+  D  <- ape::cophenetic.phylo(tr)[d$sp, d$sp]
+  X  <- cbind(1, d$svl); y <- d$hll
+  local <- function(h, i, sem_focal = FALSE) {
+    w <- exp(-.5 * (D[i, ] / h)^2); if (sem_focal) w[i] <- 0
+    sw <- sqrt(w); A <- sw * t(sw * Ci)
+    drop(solve(t(X) %*% A %*% X, t(X) %*% A %*% y))
+  }
+  cv <- sapply(grade, \(h) sum(sapply(seq_along(y), \(i) (y[i] - sum(X[i, ] * local(h, i, TRUE)))^2)))
+  h  <- grade[which.min(cv)]
+  b  <- t(sapply(seq_along(y), \(i) local(h, i)))
+  d$b_local <- b[, 2]
+  list(arvore = tr, dados = d, h = h, cv = tibble(h = grade, cv = cv),
+       b_global = unname(coef(m$bm)[2]), alt = max(D) / 2)
+}
+fig_pwr <- function(p = pwr_anolis()) {
+  d <- p$dados; tr <- p$arvore
+  esc <- scale_fill_gradient2(low = cores[["accent"]], mid = "#f2ede2", high = cores[["ferrugem"]],
+                              midpoint = p$b_global, name = "inclinação\nlocal")
+  cd <- coord_arvore(tr)
+  pts <- filter(cd$nos, ponta) |> mutate(b = d[rotulo, "b_local"])
+  arv <- plot_arvore(tr, larg = .45, rotulos = FALSE) +
+    geom_point(data = pts, aes(x + .03, y, fill = b), shape = 21, size = 2.6, colour = "grey35", stroke = .25) +
+    esc + theme(legend.position = "none")
+  dsp <- ggplot(d, aes(eco, b_local)) +
+    geom_hline(yintercept = p$b_global, colour = cores[["texto"]], linewidth = .9, linetype = "22") +
+    geom_point(aes(fill = b_local), position = position_jitter(width = .15, height = 0, seed = 45), shape = 21, size = 3.6, colour = "grey35", stroke = .3) +
+    annotate("text", x = 6.5, y = p$b_global, label = "PGLS global", vjust = -.6, hjust = 1, size = 5, colour = cores[["texto"]]) +
+    esc + labs(x = "ecomorfo", y = "inclinação local (membro × SVL)") + tema_aula(15) +
+    theme(legend.position = "right")
+  arv + dsp + plot_layout(widths = c(1, 1.25))
+}
+
 #' Incerteza filogenética: a inclinação do PGLS em 100 árvores com
 #' comprimentos de ramo perturbados (ilustração)
 incerteza <- function(n = 100, sd_log = .4, seed = 44) {

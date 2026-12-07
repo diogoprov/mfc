@@ -48,6 +48,7 @@ gl  <- glm_filo(m)
 cl  <- summary(gl$lg)$coefficients; cp <- summary(gl$po)$coefficients
 ev  <- evol_vcv_sunfish()
 inc <- incerteza()
+pw  <- pwr_anolis()
 ```
 
 ## Hoje {.muito-grande}
@@ -454,7 +455,7 @@ Versão bayesiana, com a incerteza das correlações: o pacote `ratematrix`.
 ## Os peixes Centrarchidae
 
 ```{r}
-#| fig-height: 4.6
+#| fig-height: 4.3
 #| fig-alt: "À esquerda, a filogenia de 28 espécies de Centrarchidae com os ramos piscívoros em vermelho e os não piscívoros em azul. À direita, abertura da boca contra comprimento bucal, ambos corrigidos pelo tamanho, com os piscívoros em vermelho."
 fig_sunfish()
 ```
@@ -477,6 +478,48 @@ atributos evoluem juntos; nos outros, quase não covariam.
 Calculado com `phytools::evol.vcv` nos dados `sunfish` do `phytools`. O log
 L de uma matriz bate com o do artigo (72,19); o de duas não (lá, 76,85), e
 as taxas estão em outra escala.
+:::
+
+## E sem regimes definidos a priori? A PWR
+
+O PGLS supõe **estacionariedade filogenética**: uma única inclinação vale
+para a árvore toda. Uma variável não medida pode mudar essa relação de clado
+para clado.
+
+::: {.fragment}
+A **regressão filogeneticamente ponderada** (PWR), análoga à regressão
+geograficamente ponderada (GWR), ajusta um GLS **para cada espécie focal**
+*i*. As outras espécies pesam menos quanto mais distantes estão dela:
+
+$$w_{ij} = e^{-d_{ij}^2 / 2h^2} \qquad
+\hat{\beta}_i = (\mathbf{X}^\top \mathbf{A}_i \mathbf{X})^{-1} \mathbf{X}^\top \mathbf{A}_i \mathbf{y}, \quad
+\mathbf{A}_i = \mathbf{W}_i^{1/2} \mathbf{C}^{-1} \mathbf{W}_i^{1/2}$$
+
+*d* = distância patrística; *h* = largura de banda, escolhida por validação
+cruzada. É uma ferramenta **exploratória**: aponta onde procurar a variável
+que falta. A PVR (Aula 3) não resolve isso: filtra a filogenia, mas mantém
+uma inclinação só.
+:::
+
+::: {.ref}
+[Davies et al. (2019)](https://doi.org/10.1111/geb.12841), *Global Ecol. Biogeogr.* 28: 275–285 (no exemplo deles, floração × massa da semente numa flora sueca, com troca de sinal entre clados).
+:::
+
+## PWR nos *Anolis*
+
+```{r}
+#| fig-height: 3.6
+#| fig-alt: "À esquerda, a filogenia dos 82 Anolis com um círculo em cada ponta colorido pela inclinação local de membro posterior contra SVL, de azul (inclinação menor) a ferrugem (maior); clados vizinhos têm cores parecidas. À direita, as inclinações locais por ecomorfo, entre cerca de 0,85 e 1,36, espalhadas acima e abaixo da linha tracejada do PGLS global, em cerca de 1,05."
+fig_pwr(pw)
+```
+
+Com *h* = `r num(pw$h, 2)`, as inclinações locais vão de
+`r num(min(pw$dados$b_local), 2)` a `r num(max(pw$dados$b_local), 2)`
+(global: `r num(pw$b_global, 2)`). Elas seguem os **clados**, não os
+ecomorfos: o mesmo ecomorfo tem inclinações diferentes em clados diferentes.
+
+::: {.ref}
+Implementação própria (BM, núcleo gaussiano), sem pacote.
 :::
 
 # 7. Incerteza filogenética {.secao}
