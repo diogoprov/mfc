@@ -41,6 +41,9 @@ aj  <- ajustes_anolis(); ta <- aj$tab
 ar  <- ajustes_regimes(); tr_ <- ar$tab
 oum_a <- ar$oum$alpha
 bs  <- brownie_sunfish()
+sp  <- sinal_processos()
+sp_med <- tapply(sp$K, sp$cenario, median) |> num(2)
+sp_n <- nrow(sp) / nlevels(sp$cenario)
 ```
 
 ## Hoje {.grande}
@@ -78,6 +81,75 @@ exponencialmente (OU).
 
 ::: {.ref}
 Redesenho da Fig. 1 de [Hansen & Martins (1996)](https://doi.org/10.1111/j.1558-5646.1996.tb03914.x), *Evolution* 50: 1404–1417; trajetórias simuladas.
+:::
+
+## Lógica da formulação dos modelos evolutivos
+
+```{r}
+#| fig-height: 3.7
+#| fig-alt: "À esquerda, três trajetórias de um fenótipo ao longo do tempo, que partem de um ancestral comum e se separam. À direita, três caixas ligadas por setas para baixo: mecanismos microevolutivos (deriva, seleção, mutação, fluxo gênico), modelos evolutivos, dados interespecíficos."
+fig_hansen_martins(1)
+```
+
+Os modelos de hoje (BM, OU, EB, tendência) partem de processos
+microevolutivos e os extrapolam para a escala da árvore.
+
+::: {.ref}
+Baseado no esquema de [Hansen & Martins (1996)](https://doi.org/10.1111/j.1558-5646.1996.tb03914.x).
+:::
+
+## O caminho inverso não é tão simples...
+
+```{r}
+#| fig-height: 3.4
+#| fig-alt: "O mesmo esquema, com uma seta vermelha que sobe dos dados interespecíficos até os mecanismos microevolutivos, marcada com um ponto de interrogação."
+fig_hansen_martins(2)
+```
+
+O caminho dos mecanismos microevolutivos para a variação interespecífica é
+conceitual. Inferir esses mesmos mecanismos a partir de padrões
+interespecíficos (macro → micro) é difícil, senão impossível: processos
+diferentes deixam o mesmo padrão.
+
+::: {.ref}
+Ideia de um slide de J. A. F. Diniz-Filho, sobre o esquema de [Hansen & Martins (1996)](https://doi.org/10.1111/j.1558-5646.1996.tb03914.x).
+:::
+
+## O mesmo sinal, processos diferentes
+
+```{r}
+#| fig-height: 3.4
+#| fig-alt: "Três histogramas do K de Blomberg em 200 simulações por cenário na árvore dos Anolis. BM com sigma ao quadrado 0,1 e BM com sigma ao quadrado 1 dão distribuições praticamente iguais, centradas em 1. OU com alfa 3 dá valores concentrados perto de 0,45."
+fig_sinal_processos(sp)
+```
+
+Sob BM, o K não depende da taxa (medianas `r sp_med[1]` e `r sp_med[2]`).
+K baixo (OU: `r sp_med[3]`) não quer dizer "restrição": deriva com taxas
+variáveis, seleção flutuante e outros processos também dão sinal baixo ou
+alto.
+
+::: {.ref}
+[Revell, Harmon & Collar (2008)](https://doi.org/10.1080/10635150802302427), *Syst. Biol.* 57: 591–601. Simulação na árvore dos *Anolis* (altura 1), `r sp_n` réplicas por cenário.
+:::
+
+## Padrão, não processo {.muito-grande}
+
+> "Phylogenies can only depict patterns, not underlying processes"
+
+::: {.ref}
+[Losos (2011)](https://doi.org/10.1086/660020), *Am. Nat.* 177: 709–727.
+:::
+
+::: {.fragment}
+Por isso, os métodos filogenéticos comparativos podem ser vistos como uma
+**"phylogenetic natural history"**: descrevem padrões que pedem explicação,
+e as explicações vêm de outras linhas de evidência (genética
+quantitativa, experimentos, fósseis, ecologia). Um modelo que se ajusta
+bem não prova o processo que o inspirou.
+
+::: {.ref}
+[Uyeda, Zenil-Ferguson & Pennell (2018)](https://doi.org/10.1093/sysbio/syy031), *Syst. Biol.* 67: 1091–1109.
+:::
 :::
 
 # 1. Verossimilhança: estimando σ² e a raiz {.secao}

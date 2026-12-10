@@ -50,6 +50,71 @@ fig_hansen_fig1 <- function(seed = 111) {
     theme(plot.background = element_rect(fill = cores[["papel"]], colour = NA), plot.margin = margin(6, 6, 6, 6))
 }
 
+#' Hansen & Martins (1996): dos mecanismos microevolutivos aos dados
+#'
+#' @param etapa 1 = o caminho conceitual (para baixo); 2 = acrescenta o
+#'   caminho inverso, com "?"
+fig_hansen_martins <- function(etapa = 1) {
+  sim <- sim_linhagens(t_div = c(0, 35, 60), mae = c(NA, 1, 1), sigma2 = 1, seed = 4)
+  fim <- sim |> group_by(linhagem) |> slice_tail(n = 1) |> ungroup()
+  fim$x <- separa_rotulos(fim$t, fim$x, dx = 10, dy = 3)
+  traj <- ggplot(sim, aes(t, x, colour = factor(linhagem))) +
+    geom_line(linewidth = .9) +
+    geom_text(data = fim, aes(label = paste0("X[", linhagem, "](t)")), parse = TRUE,
+              hjust = -.2, size = 5.5, show.legend = FALSE) +
+    scale_colour_manual(values = cores_linhagem, guide = "none") +
+    scale_x_continuous(expand = expansion(mult = c(.02, .15))) +
+    labs(x = "tempo", y = "fenótipo") +
+    tema_aula(16, conceitual = TRUE)
+  caixas <- tibble::tribble(
+    ~x, ~y, ~w, ~h, ~rotulo,
+    0, 4.4, 4.6, 2,  "Mecanismos\nmicroevolutivos\n(deriva, seleção,\nmutação, fluxo gênico)",
+    0, 2,   4.6, .9, "Modelos\nevolutivos",
+    0, 0,   4.6, .9, "Dados\ninterespecíficos")
+  setas <- tibble::tribble(~x, ~y, ~xend, ~yend, -.6, 3.35, -.6, 2.5, -.6, 1.5, -.6, .5)
+  dg <- diagrama(caixas, setas, base = 4.3)
+  if (etapa == 2) {
+    dg <- dg +
+      annotate("segment", x = 2.75, y = .2, xend = 2.75, yend = 5, linewidth = 2.2,
+               colour = cores[["ferrugem"]],
+               arrow = arrow(length = unit(.35, "cm"), type = "closed")) +
+      annotate("text", x = 3.25, y = 2.6, label = "?", size = 16, fontface = "bold",
+               colour = cores[["ferrugem"]])
+  }
+  traj + dg + plot_layout(widths = c(1.15, 1))
+}
+
+#' Revell, Harmon & Collar (2008): o sinal não indica nem o processo nem a taxa
+#'
+#' K de Blomberg em atributos simulados na árvore dos *Anolis* (altura 1):
+#' BM com taxa baixa, BM com taxa 10 vezes maior e OU com α = 3
+#' (meia-vida ≈ 0,23 da altura da árvore).
+sinal_processos <- function(nsim = 200, seed = 410) {
+  tr <- anolis()$arvore
+  set.seed(seed)
+  cenarios <- list(
+    "BM, σ² = 0,1" = function() ape::rTraitCont(tr, "BM", sigma = sqrt(.1)),
+    "BM, σ² = 1"   = function() ape::rTraitCont(tr, "BM", sigma = 1),
+    "OU, α = 3"    = function() ape::rTraitCont(tr, "OU", sigma = 1, alpha = 3, theta = 0))
+  purrr::imap(cenarios, \(f, nome) tibble(
+    cenario = nome,
+    K = replicate(nsim, phytools::phylosig(tr, f(), method = "K")))) |>
+    bind_rows() |>
+    mutate(cenario = factor(cenario, levels = names(cenarios)))
+}
+
+fig_sinal_processos <- function(s) {
+  med <- s |> group_by(cenario) |> summarise(K = median(K))
+  ggplot(s, aes(K, fill = cenario)) +
+    geom_histogram(bins = 30, colour = cores[["papel"]], linewidth = .2) +
+    geom_vline(xintercept = 1, linetype = "22", colour = cores[["texto"]]) +
+    geom_vline(data = med, aes(xintercept = K), colour = cores[["texto"]], linewidth = .9) +
+    facet_wrap(~cenario, nrow = 1) +
+    scale_fill_manual(values = unname(c(cores_linhagem[1], cores_linhagem[1], cores_linhagem[3])), guide = "none") +
+    labs(x = "K de Blomberg (linha cheia: mediana; tracejada: K = 1)", y = "simulações") +
+    tema_aula()
+}
+
 # ---- Bloco 1: verossimilhança do BM ---------------------------------------
 
 #' log L do BM para o atributo A da árvore-guia, em função de σ² (z₀ no MLE)
@@ -102,9 +167,11 @@ fig_bm_vs_ou <- function(reps = 1500, passos = 100, alfa = .1, s2 = 1) {
   ggplot(v, aes(t, v, colour = modelo)) +
     geom_line(linewidth = 1.3) +
     geom_hline(yintercept = est, linetype = "22", colour = cores[["ferrugem"]]) +
-    annotate("text", x = 5, y = est, vjust = -.6, hjust = 0, size = 5.5, colour = cores[["ferrugem"]],
+    # rótulos em áreas vazias: OU acima da faixa de equilíbrio, à direita;
+    # BM acima e à esquerda da reta (não cruzam as curvas)
+    annotate("text", x = 98, y = est + 12, hjust = 1, size = 5.5, colour = cores[["ferrugem"]],
              label = "OU: estabiliza em ≈ σ²/2α") +
-    annotate("text", x = 70, y = 70, hjust = 1, size = 5.5, colour = cores[["accent"]],
+    annotate("text", x = 8, y = 80, hjust = 0, size = 5.5, colour = cores[["accent"]],
              label = "BM: cresce como σ²t") +
     scale_colour_manual(values = c(BM = cores[["accent"]], OU = cores[["ferrugem"]]), name = NULL) +
     labs(x = "tempo", y = "variância entre réplicas") + tema_aula(16)

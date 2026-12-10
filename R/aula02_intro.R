@@ -49,40 +49,6 @@ fig_recap_clados <- function(etapa = 1) {
   g + arv + plot_layout(widths = c(1.4, 1))
 }
 
-#' Hansen & Martins (1996): dos mecanismos microevolutivos aos dados
-#'
-#' @param etapa 1 = o caminho conceitual (para baixo); 2 = acrescenta o
-#'   caminho inverso, com "?"
-fig_hansen_martins <- function(etapa = 1) {
-  sim <- sim_linhagens(t_div = c(0, 35, 60), mae = c(NA, 1, 1), sigma2 = 1, seed = 4)
-  fim <- sim |> group_by(linhagem) |> slice_tail(n = 1) |> ungroup()
-  fim$x <- separa_rotulos(fim$t, fim$x, dx = 10, dy = 3)
-  traj <- ggplot(sim, aes(t, x, colour = factor(linhagem))) +
-    geom_line(linewidth = .9) +
-    geom_text(data = fim, aes(label = paste0("X[", linhagem, "](t)")), parse = TRUE,
-              hjust = -.2, size = 5.5, show.legend = FALSE) +
-    scale_colour_manual(values = cores_linhagem, guide = "none") +
-    scale_x_continuous(expand = expansion(mult = c(.02, .15))) +
-    labs(x = "tempo", y = "fenótipo") +
-    tema_aula(16, conceitual = TRUE)
-  caixas <- tibble::tribble(
-    ~x, ~y, ~w, ~h, ~rotulo,
-    0, 4.4, 4.6, 2,  "Mecanismos\nmicroevolutivos\n(deriva, seleção,\nmutação, fluxo gênico)",
-    0, 2,   4.6, .9, "Modelos\nevolutivos",
-    0, 0,   4.6, .9, "Dados\ninterespecíficos")
-  setas <- tibble::tribble(~x, ~y, ~xend, ~yend, -.6, 3.35, -.6, 2.5, -.6, 1.5, -.6, .5)
-  dg <- diagrama(caixas, setas, base = 4.3)
-  if (etapa == 2) {
-    dg <- dg +
-      annotate("segment", x = 2.75, y = .2, xend = 2.75, yend = 5, linewidth = 2.2,
-               colour = cores[["ferrugem"]],
-               arrow = arrow(length = unit(.35, "cm"), type = "closed")) +
-      annotate("text", x = 3.25, y = 2.6, label = "?", size = 16, fontface = "bold",
-               colour = cores[["ferrugem"]])
-  }
-  traj + dg + plot_layout(widths = c(1.15, 1))
-}
-
 #' Os quatro modelos de evolução fenotípica, lado a lado (prévia da Aula 4)
 fig_quatro_modelos <- function(n = 25) {
   d <- bind_rows(

@@ -106,51 +106,6 @@ do parentesco: espécies próximas são mais parecidas, e os graus de
 liberdade ficam inflados. Hoje: **por que** espécies próximas se parecem?
 :::
 
-## Lógica da formulação dos modelos evolutivos
-
-```{r}
-#| fig-alt: "À esquerda, três trajetórias de um fenótipo ao longo do tempo, que partem de um ancestral comum e se separam. À direita, três caixas ligadas por setas para baixo: mecanismos microevolutivos (deriva, seleção, mutação, fluxo gênico), modelos evolutivos, dados interespecíficos."
-fig_hansen_martins(1)
-```
-
-::: {.ref}
-Baseado no esquema de [Hansen & Martins (1996)](https://doi.org/10.1111/j.1558-5646.1996.tb03914.x).
-:::
-
-## O caminho inverso não é tão simples...
-
-```{r}
-#| fig-height: 3.4
-#| fig-alt: "O mesmo esquema, com uma seta vermelha que sobe dos dados interespecíficos até os mecanismos microevolutivos, marcada com um ponto de interrogação."
-fig_hansen_martins(2)
-```
-
-O caminho dos mecanismos microevolutivos para a variação interespecífica é
-conceitual. Inferir esses mesmos mecanismos a partir de padrões
-interespecíficos (filogenéticos) é difícil, senão impossível.
-
-::: {.ref}
-Ideia de um slide de J. A. F. Diniz-Filho, sobre o esquema de [Hansen & Martins (1996)](https://doi.org/10.1111/j.1558-5646.1996.tb03914.x).
-:::
-
-## Padrão, não processo {.muito-grande}
-
-> "Phylogenies can only depict patterns, not underlying processes"
-
-::: {.ref}
-[Losos (2011)](https://doi.org/10.1086/660020), *Am. Nat.* 177: 709–727.
-:::
-
-::: {.fragment}
-Por isso, os métodos filogenéticos comparativos podem ser vistos como uma
-**"phylogenetic natural history"**: descrevem padrões que pedem explicação,
-e as explicações vêm de outras linhas de evidência.
-
-::: {.ref}
-[Uyeda, Zenil-Ferguson & Pennell (2018)](https://doi.org/10.1093/sysbio/syy031), *Syst. Biol.* 67: 1091–1109.
-:::
-:::
-
 ## Modelos de evolução fenotípica {.medio}
 
 - **Movimento browniano (BM)**: muitos métodos usam este modelo; tratabilidade analítica
