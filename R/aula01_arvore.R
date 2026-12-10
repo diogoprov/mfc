@@ -125,6 +125,84 @@ genealogia_wf <- function(n_anc = 10, n_pop = 5, g_anc = 6, g_pop = 7, n_amostra
   list(pos = pos, arestas = arestas, lin = dplyr::distinct(dplyr::bind_rows(lin)), g_anc = g_anc, G = G, seed = seed)
 }
 
+#' Da borboleta à filogenia: a escala de parentesco
+#'
+#' Redesenho da ideia da figura de Baum (2008, Nature Education/Scitable):
+#' indivíduos ligados aos pais → população → espécie → filogenia, cada painel
+#' um "zoom out" do anterior (o quadrado marca o painel anterior). Tempo de
+#' baixo para cima. Pais sorteados ao acaso a cada geração (Wright-Fisher).
+
+# Uma borboleta como polígonos (asas superiores, inferiores e corpo)
+borboleta <- function(x, y, s = 1, id = 1) {
+  elipse <- function(cx, cy, a, b, ang = 0, n = 30) {
+    t <- seq(0, 2 * pi, length.out = n)
+    tibble(px = cx + a * cos(t) * cos(ang) - b * sin(t) * sin(ang),
+           py = cy + a * cos(t) * sin(ang) + b * sin(t) * cos(ang))
+  }
+  partes <- list(
+    sup_e = elipse(-.3, .14, .3, .22, -.3), sup_d = elipse(.3, .14, .3, .22, .3),
+    inf_e = elipse(-.18, -.17, .18, .15, .45), inf_d = elipse(.18, -.17, .18, .15, -.45),
+    corpo = elipse(0, 0, .045, .3))
+  tipo <- c(sup_e = "sup", sup_d = "sup", inf_e = "inf", inf_d = "inf", corpo = "corpo")
+  purrr::imap_dfr(partes, \(p, k) p |> mutate(px = x + s * px, py = y + s * py,
+                                             parte = tipo[[k]], grupo = paste(id, k)))
+}
+
+# Rede de parentesco: n indivíduos por geração, ngen gerações; cada um tem um
+# pai sorteado entre os vizinhos da geração anterior (até `viz` posições),
+# para a rede ficar local, como num hábitat contínuo
+rede_wf <- function(n, ngen, seed, viz = 2) {
+  set.seed(seed)
+  pos <- tidyr::expand_grid(g = seq_len(ngen), id = seq_len(n)) |>
+    mutate(x = id + ifelse(g %% 2 == 0, .5, 0))
+  pai <- function(i) { v <- max(1, i - viz):min(n, i + viz); v[sample.int(length(v), 1)] }
+  arestas <- purrr::map_dfr(2:ngen, \(g) tibble(g1 = g, id1 = seq_len(n), g0 = g - 1,
+                                                id0 = vapply(seq_len(n), pai, integer(1)))) |>
+    left_join(select(pos, g, id, x1 = x), by = c(g1 = "g", id1 = "id")) |>
+    left_join(select(pos, g, id, x0 = x), by = c(g0 = "g", id0 = "id"))
+  list(pos = pos, arestas = arestas)
+}
+
+fig_borboletas <- function(seed = 110) {
+  tema <- theme_void() + theme(plot.title = element_text(size = 18, face = "bold", colour = cores[["texto"]], hjust = .5),
+                               plot.margin = margin(4, 6, 4, 6))
+  # quadrado do zoom, com uma borda clara para aparecer sobre a textura escura
+  caixa <- function(x0, x1, y0, y1) list(
+    annotate("rect", xmin = x0, xmax = x1, ymin = y0, ymax = y1, fill = NA, colour = cores[["papel"]], linewidth = 3),
+    annotate("rect", xmin = x0, xmax = x1, ymin = y0, ymax = y1, fill = NA, colour = cores[["accent"]], linewidth = 1.3))
+  # 1. indivíduos: 5 gerações de 6 borboletas, cada uma ligada ao pai
+  r1 <- rede_wf(6, 5, seed)
+  bb <- purrr::pmap_dfr(list(r1$pos$x, r1$pos$g, seq_len(nrow(r1$pos))), \(x, y, i) borboleta(x, y, .75, i))
+  p1 <- ggplot() +
+    geom_segment(data = r1$arestas, aes(x0, g0, xend = x1, yend = g1), colour = cores[["neutro"]], linewidth = .5) +
+    geom_polygon(data = bb, aes(px, py, group = grupo, fill = parte), colour = NA) +
+    scale_fill_manual(values = c(sup = cores[["verde"]], inf = cores[["ferrugem"]], corpo = cores[["texto"]]), guide = "none") +
+    annotate("text", x = .1, y = 1:5, label = paste0("G", 1:5), hjust = 1, size = 4.6, colour = cores[["texto"]]) +
+    coord_cartesian(xlim = c(-.5, 7), ylim = c(.5, 5.5)) + ggtitle("indivíduos") + tema
+  # 2. população: muitas gerações, só as ligações
+  r2 <- rede_wf(40, 30, seed + 1, viz = 3)
+  p2 <- ggplot(r2$arestas) +
+    geom_segment(aes(x0, g0, xend = x1, yend = g1), colour = cores[["texto"]], linewidth = .2, alpha = .7) +
+    caixa(15, 22, 12, 17) + coord_cartesian(xlim = c(.5, 41), ylim = c(1, 30)) +
+    ggtitle("população") + tema
+  # 3. espécie: tão denso que vira mancha
+  r3 <- rede_wf(160, 90, seed + 2, viz = 4)
+  p3 <- ggplot(r3$arestas) +
+    geom_segment(aes(x0, g0, xend = x1, yend = g1), colour = cores[["texto"]], linewidth = .3, alpha = .9) +
+    caixa(70, 90, 50, 65) + coord_cartesian(xlim = c(.5, 161), ylim = c(1, 90)) +
+    ggtitle("espécie") + tema
+  # 4. filogenia: as espécies viram ramos grossos
+  ramos <- tibble::tribble(~x, ~y, ~xend, ~yend,
+                           0, 0, 0, 2,   0, 2, -1.6, 4.4,   0, 2, 1.1, 3.4,
+                           1.1, 3.4, .5, 5,   1.1, 3.4, 2.1, 5,   -1.6, 4.4, -2.2, 5,  -1.6, 4.4, -.9, 5)
+  p4 <- ggplot(ramos) +
+    geom_segment(aes(x, y, xend = xend, yend = yend), colour = cores[["texto"]], linewidth = 6, lineend = "round") +
+    caixa(.75, 1.45, 2.95, 3.5) + coord_cartesian(xlim = c(-2.7, 2.6), ylim = c(-.2, 5.2)) +
+    ggtitle("filogenia") + tema
+  (p1 | p2 | p3 | p4) + patchwork::plot_layout(widths = c(1.25, 1, 1, .9)) &
+    theme(plot.background = element_rect(fill = cores[["papel"]], colour = NA))
+}
+
 fig_genealogia <- function(w = genealogia_wf()) {
   pos <- w$pos
   xy <- function(d) d |>

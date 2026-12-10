@@ -176,16 +176,19 @@ Os mesmos métodos que vamos usar, aplicados a línguas e culturas.
 
 [A árvore e os dados]{.familia .base}
 
-## O que uma filogenia representa? {.muito-grande}
+## O que uma filogenia representa?
 
-Relações de parentesco em escalas diferentes:
+```{r}
+#| fig-height: 3.9
+#| fig-alt: "Quatro painéis, cada um um afastamento do anterior, com o tempo de baixo para cima. Indivíduos: cinco gerações de borboletas, cada uma ligada ao pai na geração anterior. População: muitas gerações, só a rede de ligações, com um quadrado marcando o painel anterior. Espécie: a rede tão densa que vira uma mancha escura, com o quadrado. Filogenia: ramos grossos que se dividem, com o quadrado num dos ramos."
+fig_borboletas()
+```
 
-indivíduos → famílias → populações → **espécies**
+Parentesco em escalas diferentes: indivíduos → populações → **espécies**.
+A filogenia é a genealogia vista de longe: cada ramo é uma espécie.
 
-::: {.nota}
-Uma filogenia (entre espécies) é a genealogia em escala de espécies: quem
-compartilha ancestrais mais recentes com quem. Ver [Scitable, *Reading a
-phylogenetic tree*](https://www.nature.com/scitable/topicpage/reading-a-phylogenetic-tree-the-meaning-of-41956/).
+::: {.ref}
+Redesenho da ideia da Fig. 1 de [Baum (2008)](https://www.nature.com/scitable/topicpage/reading-a-phylogenetic-tree-the-meaning-of-41956/), *Nature Education* 1(1): 190. Rede simulada (pais sorteados entre vizinhos).
 :::
 
 ## Da genealogia à filogenia

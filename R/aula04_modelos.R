@@ -4,6 +4,52 @@ library(patchwork)
 source(here::here("R/aula03_base.R"))
 source(here::here("R/bm.R"))
 
+# ---- Abertura: do processo microevolutivo aos dados ------------------------
+
+#' Hansen & Martins (1996), Fig. 1: das forças microevolutivas aos dados
+#'
+#' Redesenho: o fenótipo de uma linhagem ancestral X0(t) segue em zigue-zague
+#' (um passeio aleatório, um passo por geração) e se divide em X1(t) e X2(t);
+#' uma caixa amplia um trecho curto (as forças que agem a cada geração) e
+#' outra marca os dados comparativos, medidos nas pontas. As caixas são
+#' rótulos (`annotate("label")`), que se ajustam ao texto em qualquer tamanho.
+fig_hansen_fig1 <- function(seed = 111) {
+  set.seed(seed)
+  passo <- function(n, x0, tendencia) cumsum(c(x0, rnorm(n - 1, tendencia, .45)))
+  n0 <- 30; n1 <- 36
+  x0 <- passo(n0, 0, 0)
+  anc <- tibble(t = seq_len(n0), x = x0, lin = "0")
+  l1 <- tibble(t = n0 - 1 + seq_len(n1), x = passo(n1, x0[n0], .32), lin = "1")
+  l2 <- tibble(t = n0 - 1 + seq_len(n1), x = passo(n1, x0[n0], -.32), lin = "2")
+  d <- bind_rows(anc, l1, l2)
+  tf <- max(d$t); lo <- min(d$x); hi <- max(d$x)
+  z <- anc |> filter(t >= 14, t <= 18)      # trecho ampliado
+  base_caixa <- hi + 1.5                      # base da caixa das forças
+  txt <- cores[["texto"]]
+  ggplot(d, aes(t, x, group = lin)) +
+    annotate("segment", x = c(min(z$t), max(z$t)), y = c(z$x[1], z$x[nrow(z)]) + .2,
+             xend = c(9, 21), yend = base_caixa,
+             linetype = "22", colour = cores[["neutro"]], linewidth = .7) +
+    annotate("label", x = 7, y = base_caixa, hjust = 0, vjust = 0, size = 5.5, colour = txt,
+             fill = cores[["papel"]], lineheight = 1.05, label.padding = unit(.5, "lines"),
+             label = "Forças microevolutivas:\n   seleção, deriva genética,\n   mudança ambiental etc.") +
+    geom_path(colour = txt, linewidth = .9) +
+    annotate("text", x = 16, y = min(anc$x) - 1.4, label = "X[0](t)", parse = TRUE, size = 6.5, colour = txt) +
+    annotate("text", x = tf - 3, y = l1$x[n1] + 1.4, label = "X[1](t)", parse = TRUE, size = 6.5, colour = txt) +
+    annotate("text", x = tf - 3, y = l2$x[n1] - 1.4, label = "X[2](t)", parse = TRUE, size = 6.5, colour = txt) +
+    annotate("label", x = tf + 3.5, y = (lo + hi) / 2, angle = 90, size = 5.5, colour = txt,
+             fill = cores[["papel"]], label.padding = unit(.6, "lines"), label = "Dados comparativos") +
+    annotate("segment", x = -1, xend = -1, y = lo - 1, yend = hi + 1,
+             arrow = arrow(length = unit(.15, "in")), linewidth = .9, colour = txt) +
+    annotate("text", x = -3, y = (lo + hi) / 2, label = "Fenótipo", angle = 90, size = 5.5, colour = txt) +
+    annotate("segment", x = 20, xend = 44, y = lo - 3, yend = lo - 3,
+             arrow = arrow(length = unit(.15, "in")), linewidth = .9, colour = txt) +
+    annotate("text", x = 32, y = lo - 4.6, label = "Tempo", size = 5.5, colour = txt) +
+    coord_cartesian(xlim = c(-4, tf + 6), ylim = c(lo - 5, hi + 14), expand = FALSE, clip = "off") +
+    theme_void() +
+    theme(plot.background = element_rect(fill = cores[["papel"]], colour = NA), plot.margin = margin(6, 6, 6, 6))
+}
+
 # ---- Bloco 1: verossimilhança do BM ---------------------------------------
 
 #' log L do BM para o atributo A da árvore-guia, em função de σ² (z₀ no MLE)

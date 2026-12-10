@@ -63,6 +63,23 @@ bs  <- brownie_sunfish()
 mapa_plot(aula = 4)
 ```
 
+## Do processo microevolutivo aos dados comparativos
+
+```{r}
+#| fig-height: 3.6
+#| fig-alt: "O fenótipo de uma linhagem ancestral, X0(t), oscila em zigue-zague ao longo do tempo e se divide em duas linhagens, X1(t) e X2(t), que se afastam. Uma caixa ligada a um trecho curto de X0(t) lista as forças microevolutivas: seleção, deriva genética, mudança ambiental etc. Uma caixa vertical nas pontas marca os dados comparativos."
+fig_hansen_fig1()
+```
+
+As forças microevolutivas agem a cada geração; somadas ao longo da árvore,
+dão a covariância esperada entre as espécies. Deriva: a covariância cai
+linearmente com a distância filogenética (BM). Seleção estabilizadora: cai
+exponencialmente (OU).
+
+::: {.ref}
+Redesenho da Fig. 1 de [Hansen & Martins (1996)](https://doi.org/10.1111/j.1558-5646.1996.tb03914.x), *Evolution* 50: 1404–1417; trajetórias simuladas.
+:::
+
 # 1. Verossimilhança: estimando σ² e a raiz {.secao}
 
 [Como evolui?]{.familia .modelos}
