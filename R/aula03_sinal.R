@@ -132,7 +132,7 @@ fig_poder <- function(p = poder_sinal()) {
     scale_x_continuous(breaks = p$n) +
     scale_y_continuous(labels = \(v) paste0(100 * v, " %"), limits = c(0, 1)) +
     scale_colour_manual(values = cores_linhagem[c(1, 2)], name = NULL) +
-    labs(x = "número de espécies", y = "testes significativos (BM verdadeiro)") + tema_aula(17)
+    labs(x = "número de espécies", y = "testes\nsignificativos") + tema_aula(17)
 }
 
 #' O exemplo do λ: árvore de 5 espécies e a matriz, com λ = 1, 0,5 ou 0,05
